@@ -1,121 +1,230 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import {
+  BookOpen,
+  CalendarCheck,
+  ClipboardList,
+  GraduationCap,
+  LayoutDashboard,
+  Megaphone,
+  Menu,
+  Settings,
+  Users,
+  X,
+  CheckCircle,
+  Award
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { api } from './lib/api';
+import './App.css';
+import AuthPage from './pages/AuthPage';
+import DashboardPage from './pages/DashboardPage';
+import CoursesPage from './pages/CoursesPage';
+import CourseDetailsPage from './pages/CourseDetailsPage';
+import AssignmentsPage from './pages/AssignmentsPage';
+import AttendancePage from './pages/AttendancePage';
+import MaterialsPage from './pages/MaterialsPage';
+import NoticesPage from './pages/NoticesPage';
+import UsersPage from './pages/UsersPage';
+import SettingsPage from './pages/SettingsPage';
+import GradeSubmissionsPage from './pages/GradeSubmissionsPage';
+import StudentSubmissionsPage from './pages/StudentSubmissionsPage';
+
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['student', 'teacher', 'admin'] },
+  { to: '/courses', label: 'Courses', icon: BookOpen, roles: ['student', 'teacher', 'admin'] },
+  { to: '/assignments', label: 'Assignments', icon: ClipboardList, roles: ['student', 'teacher', 'admin'] },
+  { to: '/attendance', label: 'Attendance', icon: CalendarCheck, roles: ['student'] },
+  { to: '/materials', label: 'Materials', icon: GraduationCap, roles: ['student', 'teacher', 'admin'] },
+  { to: '/notices', label: 'Notices', icon: Megaphone, roles: ['student', 'teacher', 'admin'] },
+  { to: '/submissions', label: 'My Submissions', icon: Award, roles: ['student'] },
+  { to: '/grades', label: 'Grade Submissions', icon: CheckCircle, roles: ['teacher'] },
+  { to: '/users', label: 'Users', icon: Users, roles: ['admin'] },
+  { to: '/settings', label: 'Settings', icon: Settings }
+];
+
+const TOKEN_KEY = 'samusyp_token';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [token, setToken] = useState(localStorage.getItem(TOKEN_KEY) || '');
+  const [user, setUser] = useState(null);
+  const [authMode, setAuthMode] = useState('login');
+  const [booting, setBooting] = useState(true);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrap() {
+      if (!token) {
+        setUser(null);
+        setBooting(false);
+        return;
+      }
+
+      try {
+        const response = await api.me(token);
+        if (!cancelled) {
+          setUser(response.user || null);
+        }
+      } catch {
+        if (!cancelled) {
+          localStorage.removeItem(TOKEN_KEY);
+          setToken('');
+          setUser(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setBooting(false);
+        }
+      }
+    }
+
+    bootstrap();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const availableNavItems = useMemo(() => {
+    if (!user?.role) {
+      return [];
+    }
+    return NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role));
+  }, [user]);
+
+  async function submitAuth(event) {
+    event.preventDefault();
+    setAuthLoading(true);
+    setAuthError('');
+
+    try {
+      const payload = {
+        email: authForm.email,
+        password: authForm.password
+      };
+
+      const response =
+        authMode === 'register'
+          ? await api.register({ ...payload, name: authForm.name })
+          : await api.login(payload);
+
+      localStorage.setItem(TOKEN_KEY, response.token);
+      setToken(response.token);
+      setUser(response.user);
+      setAuthForm({ name: '', email: '', password: '' });
+    } catch (error) {
+      setAuthError(error.message || 'Authentication failed.');
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+    setToken('');
+  }
+
+  if (booting) {
+    return <div className="boot-state">Loading workspace...</div>;
+  }
+
+  if (!token || !user) {
+    return (
+      <AuthPage
+        authMode={authMode}
+        setAuthMode={setAuthMode}
+        authForm={authForm}
+        setAuthForm={setAuthForm}
+        authLoading={authLoading}
+        authError={authError}
+        onSubmit={submitAuth}
+      />
+    );
+  }
+
+  const firstPage = availableNavItems[0]?.to || '/settings';
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-shell">
+      <aside className={`sidebar ${isSidebarOpen ? 'sidebar-open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark">S</div>
+          <div>
+            <p className="brand-title">Samusyp</p>
+            <p className="brand-subtitle">School Management</p>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+
+        <nav className="nav-list" aria-label="Primary navigation">
+          {availableNavItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setIsSidebarOpen(false)}
+              >
+                <Icon size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {isSidebarOpen ? (
         <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+          type="button"
+          className="overlay"
+          aria-label="Close menu"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      ) : null}
 
-      <div className="ticks"></div>
+      <main className="main-area">
+        <header className="topbar">
+          <button
+            type="button"
+            className="menu-button"
+            onClick={() => setIsSidebarOpen((open) => !open)}
+            aria-label="Toggle menu"
+          >
+            {isSidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+          <div>
+            <h1>Campus Portal</h1>
+            <p>
+              Signed in as {user.name} ({user.role})
+            </p>
+          </div>
+        </header>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <section className="page-area">
+          <Routes>
+            <Route path="/" element={<Navigate to={firstPage} replace />} />
+            <Route path="/dashboard" element={<DashboardPage token={token} user={user} />} />
+            <Route path="/courses" element={<CoursesPage token={token} user={user} />} />
+            <Route path="/courses/:courseId" element={<CourseDetailsPage token={token} user={user} />} />
+            <Route path="/assignments" element={<AssignmentsPage token={token} user={user} />} />
+            <Route path="/attendance" element={<AttendancePage token={token} user={user} />} />
+            <Route path="/materials" element={<MaterialsPage token={token} user={user} />} />
+            <Route path="/notices" element={<NoticesPage token={token} user={user} />} />
+            <Route path="/submissions" element={<StudentSubmissionsPage token={token} user={user} />} />
+            <Route path="/grades" element={<GradeSubmissionsPage token={token} user={user} />} />
+            <Route path="/users" element={<UsersPage token={token} user={user} />} />
+            <Route path="/settings" element={<SettingsPage token={token} user={user} logout={logout} />} />
+            <Route path="*" element={<Navigate to={firstPage} replace />} />
+          </Routes>
+        </section>
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;
