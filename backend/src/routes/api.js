@@ -32,6 +32,7 @@ import {
   createUserHandler,
   deleteUserHandler,
   listUsersHandler,
+  resetPasswordHandler,
   updateUserHandler
 } from '../controllers/adminController.js';
 import {
@@ -73,7 +74,7 @@ router.delete('/courses/:courseId/enroll/:studentId', authRequired, allowRoles('
 router.get('/courses/:courseId/students', authRequired, allowRoles('teacher'), asyncHandler(getCourseStudents));
 router.get('/student/courses', authRequired, allowRoles('student'), asyncHandler(getStudentEnrolledCourses));
 
-router.post('/assignments', authRequired, allowRoles('teacher'), asyncHandler(createAssignmentHandler));
+router.post('/assignments', authRequired, allowRoles('teacher'), upload.single('file'), asyncHandler(createAssignmentHandler));
 router.get('/assignments', authRequired, asyncHandler(listAssignmentsHandler));
 router.get('/assignments/:id', authRequired, asyncHandler(getAssignmentDetails));
 router.get('/courses/:courseId/assignments', authRequired, asyncHandler(async (req, res) => {
@@ -106,6 +107,7 @@ router.delete('/notices/:id', authRequired, asyncHandler(deleteNoticeHandler));
 router.get('/admin/users', authRequired, allowRoles('admin'), asyncHandler(listUsersHandler));
 router.post('/admin/users', authRequired, allowRoles('admin'), asyncHandler(createUserHandler));
 router.put('/admin/users/:id', authRequired, allowRoles('admin'), asyncHandler(updateUserHandler));
+router.put('/admin/users/:id/password', authRequired, allowRoles('admin'), asyncHandler(resetPasswordHandler));
 router.delete('/admin/users/:id', authRequired, allowRoles('admin'), asyncHandler(deleteUserHandler));
 
 export default router;

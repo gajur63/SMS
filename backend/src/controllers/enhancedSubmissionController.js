@@ -10,6 +10,7 @@ import {
 } from '../models/submissionModel.js';
 import { listAllAssignments } from '../models/assignmentModel.js';
 import { listAllCourses } from '../models/courseModel.js';
+import { listUsers } from '../models/userModel.js';
 
 function toUploadPublicPath(file) {
   if (!file?.filename) {
@@ -44,21 +45,29 @@ export async function submitAssignmentWithFile(req, res) {
   const content = req.body?.content?.trim() || '';
   const { id: assignmentId } = req.params;
 
+  console.log('--- Submission Debug ---', {
+    assignmentId,
+    studentId: req.user.id,
+    body: req.body,
+    file: req.file ? { originalname: req.file.originalname, mimetype: req.file.mimetype } : 'none'
+  });
+
   // Allow submission with either content or file, or both
   if (!content && !req.file) {
+    console.error('Submission Error: No content and no file provided.');
     return res.status(400).json({ message: 'Submission content or file is required' });
   }
 
   const assignment = await findAssignmentById(assignmentId);
+  console.log('Found Assignment:', assignment ? 'Yes' : 'No');
+  
   if (!assignment) {
+    console.error('Submission Error: Assignment not found');
     return res.status(404).json({ message: 'Assignment not found' });
   }
 
-  if (assignment.dueDate && Date.now() > new Date(assignment.dueDate).getTime()) {
-    return res.status(400).json({ message: 'Assignment due date has passed' });
-  }
-
   const existing = await findSubmissionByAssignmentAndStudent(assignmentId, req.user.id);
+  console.log('Existing Submission found:', existing ? 'Yes (Id: ' + existing.id + ')' : 'No');
 
   const submissionData = {
     content: content || null,

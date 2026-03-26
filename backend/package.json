@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
+    "Start": "node src/server.js",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push"
   },

@@ -33,6 +33,7 @@ export const assignments = mysqlTable('assignments', {
   dueDate: varchar('due_date', { length: 40 }),
   courseId: varchar('course_id', { length: 191 }).notNull(),
   teacherId: varchar('teacher_id', { length: 191 }).notNull(),
+  fileUrl: text('file_url'),
   createdAt: varchar('created_at', { length: 40 }).notNull()
 });
 

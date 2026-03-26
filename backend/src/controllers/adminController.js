@@ -76,3 +76,16 @@ export async function deleteUserHandler(req, res) {
   }
   return res.json({ deleted: sanitizeUser(deleted) });
 }
+
+export async function resetPasswordHandler(req, res) {
+  const { password } = req.body;
+  if (!password || password.length < 3) {
+    return res.status(400).json({ message: 'Password must be at least 3 characters' });
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await updateUserById(req.params.id, { passwordHash });
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+  return res.json({ message: 'Password reset successfully', user: sanitizeUser(user) });
+}
