@@ -91,6 +91,8 @@ export const api = {
   getAssignmentDetails: (id, token) => request(`/assignments/${id}`, { token }),
   createAssignment: (payload, token) =>
     request('/assignments', { method: 'POST', token, body: payload }),
+  createAssignmentWithFile: (formData, token) =>
+    requestMultipart('/assignments', { method: 'POST', token, formData }),
   getCourseAssignments: (courseId, token) =>
     request(`/courses/${courseId}/assignments`, { token }),
   
@@ -135,5 +137,7 @@ export const api = {
   createUser: (payload, token) => request('/admin/users', { method: 'POST', token, body: payload }),
   updateUser: (id, payload, token) =>
     request(`/admin/users/${id}`, { method: 'PUT', token, body: payload }),
+  resetUserPassword: (id, password, token) =>
+    request(`/admin/users/${id}/password`, { method: 'PUT', token, body: { password } }),
   deleteUser: (id, token) => request(`/admin/users/${id}`, { method: 'DELETE', token })
 };

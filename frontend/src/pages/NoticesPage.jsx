@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import PageHeader from '../components/shared/PageHeader';
-import DataTable from '../components/shared/DataTable';
-import { Trash2 } from 'lucide-react';
+import { 
+  Bell, 
+  Trash2, 
+  Plus, 
+  Megaphone,
+  AlertCircle,
+  CheckCircle2
+} from 'lucide-react';
 
 export default function NoticesPage({ token, user }) {
   const [notices, setNotices] = useState([]);
@@ -62,97 +68,114 @@ export default function NoticesPage({ token, user }) {
     return user.role === 'admin' || (user.role === 'teacher' && notice.createdBy === user.id);
   };
 
-  const tableRows = notices.map((notice) => {
-    const cells = [
-      notice.title,
-      notice.body,
-      new Date(notice.createdAt).toLocaleDateString()
-    ];
-
-    if (user.role === 'teacher' || user.role === 'admin') {
-      cells.push(
-        <div key={`delete-${notice.id}`} className="notice-actions">
-          {canDeleteNotice(notice) && (
-            <button
-              className="delete-btn"
-              onClick={() => setConfirmDelete(notice.id)}
-              title="Delete notice"
-            >
-              <Trash2 size={16} />
-            </button>
-          )}
-        </div>
-      );
-    }
-
-    return cells;
-  });
-
-  const columns = ['Title', 'Body', 'Created At'];
-  if (user.role === 'teacher' || user.role === 'admin') {
-    columns.push('Actions');
-  }
-
   return (
-    <div className="function-page">
-      <PageHeader title="Notices" subtitle="Publish and browse announcements." />
+    <div className="notices-dashboard">
+      <PageHeader title="Notices" subtitle="Publish and browse announcements" />
 
       {(user.role === 'teacher' || user.role === 'admin') && (
-        <form className="form-panel" onSubmit={createNotice}>
-          <h3>Create Notice</h3>
-          <div className="form-row">
-            <input
-              placeholder="Notice title"
-              value={form.title}
-              onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-              required
-            />
-            <input
-              placeholder="Notice body"
-              value={form.body}
-              onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
-              required
-            />
-            <button className="primary-button" type="submit">
-              Publish
-            </button>
+        <div className="notice-creator-panel">
+          <div className="panel-header">
+            <Plus size={20} />
+            <h3>Create New Announcement</h3>
           </div>
-        </form>
+          <form className="premium-notice-form" onSubmit={createNotice}>
+            <div className="form-grid">
+              <div className="input-group">
+                <label>Notice Title</label>
+                <input
+                  placeholder="e.g. Exam Schedule Update"
+                  value={form.title}
+                  onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
+                  required
+                />
+              </div>
+              <div className="input-group">
+                <label>Notice Description</label>
+                <textarea
+                  placeholder="Provide more details here..."
+                  value={form.body}
+                  onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
+                  required
+                />
+              </div>
+            </div>
+            <button className="publish-notice-btn" type="submit">
+              <Megaphone size={18} /> Publish Notice
+            </button>
+          </form>
+        </div>
       )}
 
-      {error ? <p className="status error">{error}</p> : null}
-      {success ? <p className="status success">{success}</p> : null}
+      {error && <p className="status-error-pill"><AlertCircle size={16} /> {error}</p>}
+      {success && <p className="status-success-pill"><CheckCircle2 size={16} /> {success}</p>}
+
+      <div className="notices-grid">
+        {loading ? (
+          <div className="loading-placeholder">Loading announcements...</div>
+        ) : notices.length > 0 ? (
+          notices.map((notice) => (
+            <div key={notice.id} className="notice-card">
+              <div className="notice-icon-wrapper">
+                <Bell size={24} />
+              </div>
+              <div className="notice-content">
+                <div className="notice-header">
+                  <h4 className="notice-title">{notice.title}</h4>
+                  {canDeleteNotice(notice) && (
+                    <button
+                      className="notice-delete-action"
+                      onClick={() => setConfirmDelete(notice.id)}
+                      title="Delete notice"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
+                <p className="notice-body">{notice.body}</p>
+                <span className="notice-date">
+                  {new Date(notice.createdAt).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'numeric',
+                    day: 'numeric'
+                  })}
+                </span>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="empty-notices">
+            <p>No notices published yet.</p>
+          </div>
+        )}
+      </div>
 
       {confirmDelete && (
         <div className="modal-overlay">
           <div className="modal-dialog">
+            <div className="modal-icon warning">
+              <AlertCircle size={32} />
+            </div>
             <h3>Delete Notice?</h3>
-            <p>This action cannot be undone.</p>
+            <p>This announcement will be permanently removed for everyone. This action cannot be undone.</p>
             <div className="modal-actions">
               <button
-                className="secondary-button"
+                className="secondary-btn"
                 onClick={() => setConfirmDelete(null)}
                 disabled={deleteLoading}
               >
                 Cancel
               </button>
               <button
-                className="danger-button"
+                className="danger-btn-elevated"
                 onClick={() => deleteNotice(confirmDelete)}
                 disabled={deleteLoading}
               >
-                {deleteLoading ? 'Deleting...' : 'Delete'}
+                {deleteLoading ? 'Deleting...' : 'Delete Permanently'}
               </button>
             </div>
           </div>
         </div>
       )}
-
-      <DataTable
-        columns={columns}
-        loading={loading}
-        rows={tableRows}
-      />
     </div>
   );
 }

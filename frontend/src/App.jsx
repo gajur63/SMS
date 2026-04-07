@@ -34,7 +34,7 @@ const NAV_ITEMS = [
   { to: '/courses', label: 'Courses', icon: BookOpen, roles: ['student', 'teacher', 'admin'] },
   { to: '/assignments', label: 'Assignments', icon: ClipboardList, roles: ['student', 'teacher', 'admin'] },
   { to: '/attendance', label: 'Attendance', icon: CalendarCheck, roles: ['student'] },
-  { to: '/materials', label: 'Materials', icon: GraduationCap, roles: ['student', 'teacher', 'admin'] },
+  { to: '/materials', label: 'Materials', icon: GraduationCap, roles: ['student', 'teacher'] },
   { to: '/notices', label: 'Notices', icon: Megaphone, roles: ['student', 'teacher', 'admin'] },
   { to: '/submissions', label: 'My Submissions', icon: Award, roles: ['student'] },
   { to: '/grades', label: 'Grade Submissions', icon: CheckCircle, roles: ['teacher'] },
@@ -42,7 +42,7 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings', icon: Settings }
 ];
 
-const TOKEN_KEY = 'samusyp_token';
+const TOKEN_KEY = 'syp_token';
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -52,7 +52,8 @@ function App() {
   const [booting, setBooting] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
+  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '', role: 'student' });
+  const [authSuccess, setAuthSuccess] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -100,22 +101,32 @@ function App() {
     event.preventDefault();
     setAuthLoading(true);
     setAuthError('');
+    setAuthSuccess('');
 
     try {
-      const payload = {
+      if (authMode === 'register') {
+        await api.register({
+          name: authForm.name,
+          email: authForm.email,
+          password: authForm.password,
+          role: authForm.role
+        });
+        setAuthMode('login');
+        setAuthSuccess('Account created successfully. Please log in.');
+        setAuthForm((prev) => ({ ...prev, password: '' }));
+        setAuthLoading(false);
+        return;
+      }
+
+      const response = await api.login({
         email: authForm.email,
         password: authForm.password
-      };
-
-      const response =
-        authMode === 'register'
-          ? await api.register({ ...payload, name: authForm.name })
-          : await api.login(payload);
+      });
 
       localStorage.setItem(TOKEN_KEY, response.token);
       setToken(response.token);
       setUser(response.user);
-      setAuthForm({ name: '', email: '', password: '' });
+      setAuthForm({ name: '', email: '', password: '', role: 'student' });
     } catch (error) {
       setAuthError(error.message || 'Authentication failed.');
     } finally {
@@ -142,21 +153,27 @@ function App() {
         setAuthForm={setAuthForm}
         authLoading={authLoading}
         authError={authError}
+        authSuccess={authSuccess}
         onSubmit={submitAuth}
       />
     );
   }
 
-  const firstPage = availableNavItems[0]?.to || '/settings';
+  const defaultPageForRole = 
+    user.role === 'admin' ? '/admin-dashboard' :
+    user.role === 'teacher' ? '/teacher-dashboard' :
+    '/student-dashboard';
+
+  const firstPage = availableNavItems[0]?.to === '/dashboard' ? defaultPageForRole : (availableNavItems[0]?.to || '/settings');
 
   return (
     <div className="app-shell">
       <aside className={`sidebar ${isSidebarOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark">S</div>
+          {/* removed brand-mark */}
           <div>
-            <p className="brand-title">Samusyp</p>
-            <p className="brand-subtitle">School Management</p>
+            <p className="brand-title">Management</p>
+            <p className="brand-subtitle">School Portal</p>
           </div>
         </div>
 
@@ -166,7 +183,7 @@ function App() {
             return (
               <NavLink
                 key={item.to}
-                to={item.to}
+                to={item.to === '/dashboard' ? defaultPageForRole : item.to}
                 className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                 onClick={() => setIsSidebarOpen(false)}
               >
@@ -208,7 +225,10 @@ function App() {
         <section className="page-area">
           <Routes>
             <Route path="/" element={<Navigate to={firstPage} replace />} />
-            <Route path="/dashboard" element={<DashboardPage token={token} user={user} />} />
+            <Route path="/admin-dashboard" element={user.role === 'admin' ? <DashboardPage token={token} user={user} /> : <Navigate to={defaultPageForRole} replace />} />
+            <Route path="/teacher-dashboard" element={user.role === 'teacher' ? <DashboardPage token={token} user={user} /> : <Navigate to={defaultPageForRole} replace />} />
+            <Route path="/student-dashboard" element={user.role === 'student' ? <DashboardPage token={token} user={user} /> : <Navigate to={defaultPageForRole} replace />} />
+            <Route path="/dashboard" element={<Navigate to={defaultPageForRole} replace />} />
             <Route path="/courses" element={<CoursesPage token={token} user={user} />} />
             <Route path="/courses/:courseId" element={<CourseDetailsPage token={token} user={user} />} />
             <Route path="/assignments" element={<AssignmentsPage token={token} user={user} />} />

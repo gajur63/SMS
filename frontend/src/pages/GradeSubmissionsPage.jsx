@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle, Eye } from 'lucide-react';
+import { CheckCircle, Eye, Paperclip } from 'lucide-react';
 import { api } from '../lib/api';
 import PageHeader from '../components/shared/PageHeader';
 
@@ -158,7 +158,7 @@ export default function GradeSubmissionsPage({ token, user }) {
                     rel="noopener noreferrer"
                     className="file-link"
                   >
-                    📎 {selectedSubmission.fileName || 'Download file'}
+                    <Paperclip size={14} /> {selectedSubmission.fileName || 'Download file'}
                   </a>
                 </div>
               )}

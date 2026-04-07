@@ -81,8 +81,8 @@ export async function deleteMaterialHandler(req, res) {
     return res.status(404).json({ message: 'Material not found' });
   }
 
-  // Verify owner or admin
-  if (material.createdBy !== req.user.id && req.user.role !== 'admin') {
+  // Verify teacher or admin
+  if (req.user.role !== 'teacher' && req.user.role !== 'admin') {
     return res.status(403).json({ message: 'Not authorized to delete this material' });
   }
 
@@ -104,8 +104,8 @@ export async function updateMaterialHandler(req, res) {
     return res.status(404).json({ message: 'Material not found' });
   }
 
-  // Verify owner or admin
-  if (material.createdBy !== req.user.id && req.user.role !== 'admin') {
+  // Verify teacher or admin
+  if (req.user.role !== 'teacher' && req.user.role !== 'admin') {
     return res.status(403).json({ message: 'Not authorized to update this material' });
   }
 
@@ -152,8 +152,8 @@ export async function deleteNoticeHandler(req, res) {
     return res.status(404).json({ message: 'Notice not found' });
   }
 
-  // Verify owner or admin
-  if (notice.createdBy !== req.user.id && req.user.role !== 'admin') {
+  // Verify teacher or admin
+  if (req.user.role !== 'teacher' && req.user.role !== 'admin') {
     return res.status(403).json({ message: 'Not authorized to delete this notice' });
   }
 
@@ -170,8 +170,8 @@ export async function updateNoticeHandler(req, res) {
     return res.status(404).json({ message: 'Notice not found' });
   }
 
-  // Verify owner or admin
-  if (notice.createdBy !== req.user.id && req.user.role !== 'admin') {
+  // Verify teacher or admin
+  if (req.user.role !== 'teacher' && req.user.role !== 'admin') {
     return res.status(403).json({ message: 'Not authorized to update this notice' });
   }
 

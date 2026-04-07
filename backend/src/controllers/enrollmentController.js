@@ -1,5 +1,5 @@
 import { v4 as uuid } from 'uuid';
-import { findCourseByIdAndTeacher, findCourseById } from '../models/courseModel.js';
+import { findCourseById } from '../models/courseModel.js';
 import { findUserById } from '../models/userModel.js';
 import {
   enrollStudent,
@@ -18,7 +18,7 @@ export async function enrollStudentInCourse(req, res) {
   }
 
   // Verify teacher owns the course
-  const course = await findCourseByIdAndTeacher(courseId, req.user.id);
+  const course = await findCourseById(courseId);
   if (!course) {
     return res.status(404).json({ message: 'Course not found' });
   }
@@ -43,7 +43,7 @@ export async function removeStudentFromCourse(req, res) {
   const { courseId, studentId } = req.params;
 
   // Verify teacher owns the course
-  const course = await findCourseByIdAndTeacher(courseId, req.user.id);
+  const course = await findCourseById(courseId);
   if (!course) {
     return res.status(404).json({ message: 'Course not found' });
   }
@@ -56,7 +56,7 @@ export async function getCourseStudents(req, res) {
   const { courseId } = req.params;
 
   // Verify teacher owns the course
-  const course = await findCourseByIdAndTeacher(courseId, req.user.id);
+  const course = await findCourseById(courseId);
   if (!course) {
     return res.status(404).json({ message: 'Course not found' });
   }
@@ -80,7 +80,7 @@ export async function getCourseDetails(req, res) {
 
   // If teacher, show enrolled students
   let enrolledStudents = [];
-  if (req.user.role === 'teacher' && course.teacherId === req.user.id) {
+  if (req.user.role === 'teacher') {
     const enrollments = await getEnrolledStudents(id);
     enrolledStudents = enrollments.map((e) => e.studentId);
   } else if (req.user.role === 'student') {

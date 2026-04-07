@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Users, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api';
 import PageHeader from '../components/shared/PageHeader';
 
@@ -251,7 +251,7 @@ export default function CourseDetailsPage({ token, user }) {
                 <h4>{material.title}</h4>
                 <p className="material-type">{material.type}</p>
                 <a href={material.url} target="_blank" rel="noopener noreferrer" className="material-link">
-                  Open Material →
+                  Open Material <ArrowRight size={14} />
                 </a>
               </div>
             ))}

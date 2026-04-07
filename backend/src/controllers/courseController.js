@@ -1,4 +1,4 @@
-import { createCourse, deleteCourseById, findCourseByIdAndTeacher, listAllCourses, listCoursesByTeacher, updateCourseById } from '../models/courseModel.js';
+import { createCourse, deleteCourseById, findCourseById, listAllCourses, updateCourseById } from '../models/courseModel.js';
 import { deleteAssignmentsByCourseId } from '../models/assignmentModel.js';
 import { v4 as uuid } from 'uuid';
 
@@ -21,18 +21,13 @@ export async function createCourseHandler(req, res) {
 }
 
 export async function listCoursesHandler(req, res) {
-  if (req.user.role === 'teacher') {
-    const courses = await listCoursesByTeacher(req.user.id);
-    return res.json({ courses });
-  }
-
   const courses = await listAllCourses();
   return res.json({ courses });
 }
 
 export async function updateCourseHandler(req, res) {
   const { title, description } = req.body;
-  const course = await findCourseByIdAndTeacher(req.params.id, req.user.id);
+  const course = await findCourseById(req.params.id);
 
   if (!course) {
     return res.status(404).json({ message: 'Course not found' });
@@ -47,7 +42,7 @@ export async function updateCourseHandler(req, res) {
 }
 
 export async function deleteCourseHandler(req, res) {
-  const course = await findCourseByIdAndTeacher(req.params.id, req.user.id);
+  const course = await findCourseById(req.params.id);
 
   if (!course) {
     return res.status(404).json({ message: 'Course not found' });

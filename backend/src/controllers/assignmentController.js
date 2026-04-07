@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid';
-import { createAssignment, findAssignmentById, listAllAssignments, listAssignmentsByTeacher } from '../models/assignmentModel.js';
-import { findCourseByIdAndTeacher, listAllCourses } from '../models/courseModel.js';
+import { createAssignment, findAssignmentById, listAllAssignments } from '../models/assignmentModel.js';
+import { findCourseById, listAllCourses } from '../models/courseModel.js';
 import {
   createSubmission,
   findSubmissionByAssignmentAndStudent,
@@ -16,7 +16,7 @@ export async function createAssignmentHandler(req, res) {
     return res.status(400).json({ message: 'Title and course are required' });
   }
 
-  const course = await findCourseByIdAndTeacher(courseId, req.user.id);
+  const course = await findCourseById(courseId);
   if (!course) {
     return res.status(404).json({ message: 'Course not found' });
   }
@@ -39,26 +39,13 @@ export async function createAssignmentHandler(req, res) {
 }
 
 export async function listAssignmentsHandler(req, res) {
-  if (req.user.role === 'teacher') {
-    const assignments = await listAssignmentsByTeacher(req.user.id);
-    return res.json({ assignments });
-  }
-
   const assignments = await listAllAssignments();
   return res.json({ assignments });
 }
 
 export async function listTeacherSubmissions(req, res) {
-  // Find all courses where this user is the teacher
+  const teacherAssignments = await listAllAssignments();
   const allCourses = await listAllCourses();
-  const teacherCourses = allCourses.filter(c => c.teacherId === req.user.id);
-  const teacherCourseIds = teacherCourses.map(c => c.id);
-
-  // Find all assignments belonging to these courses OR created by this teacher
-  const allAssignments = await listAllAssignments();
-  const teacherAssignments = allAssignments.filter(a => 
-    teacherCourseIds.includes(a.courseId) || a.teacherId === req.user.id
-  );
   
   const assignmentIds = teacherAssignments.map((a) => a.id);
   if (assignmentIds.length === 0) {
@@ -71,7 +58,7 @@ export async function listTeacherSubmissions(req, res) {
   const shaped = submissions.map((submission) => {
     const student = users.find((user) => user.id === submission.studentId);
     const assignment = teacherAssignments.find((item) => item.id === submission.assignmentId);
-    const course = teacherCourses.find(c => c.id === assignment?.courseId);
+    const course = allCourses.find(c => c.id === assignment?.courseId);
     
     return {
       ...submission,
